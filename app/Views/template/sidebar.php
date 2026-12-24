@@ -248,7 +248,7 @@
                         </ul>
                     </li>
                 <?php endif ?>
-                <?php if (auth()->user()->can('sales.report', 'purchases.report', 'stocks.report')) : ?>
+                <?php if (auth()->user()->can('sales.report', 'purchases.report', 'stocks.report', 'expenses.report', 'customer-ledgers.report', 'supplier-ledgers.report', 'closing.report')) : ?>
                     <li class="submenu-open">
                         <h6 class="submenu-hdr">Reports</h6>
                         <ul>
@@ -258,6 +258,32 @@
                                     <span>Reports</span><span class="menu-arrow"></span>
                                 </a>
                                 <ul>
+                                    <li class="<?= getActiveUrl("reports", "active"); ?>">
+                                        <a href="<?= site_url('reports') ?>">
+                                            <span>Reports Overview</span></a>
+                                    </li>
+                                    <?php if (auth()->user()->can('sales.report')) : ?>
+                                        <li class="<?= getActiveUrl("reports/revenue", "active"); ?>">
+                                            <a href="<?= site_url('reports/revenue') ?>">
+                                                <span>Revenue Report</span></a>
+                                        </li>
+                                        <li class="<?= getActiveUrl("reports/profit-loss", "active"); ?>">
+                                            <a href="<?= site_url('reports/profit-loss') ?>">
+                                                <span>Profit &amp; Loss</span></a>
+                                        </li>
+                                    <?php endif ?>
+                                    <?php if (auth()->user()->can('expenses.report')) : ?>
+                                        <li class="<?= getActiveUrl("reports/expenses", "active"); ?>">
+                                            <a href="<?= site_url('reports/expenses') ?>">
+                                                <span>Expenses Report</span></a>
+                                        </li>
+                                    <?php endif ?>
+                                    <?php if (auth()->user()->can('sales.report')) : ?>
+                                        <li class="<?= getActiveUrl("reports/performance", "active"); ?>">
+                                            <a href="<?= site_url('reports/performance') ?>">
+                                                <span>Sales Performance</span></a>
+                                        </li>
+                                    <?php endif ?>
                                     <?php if (auth()->user()->can('sales.report')) : ?>
                                         <li class="<?= getActiveUrl("reports/sales", "active"); ?>">
                                             <a href="<?= site_url('reports/sales') ?>">

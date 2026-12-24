@@ -10,17 +10,21 @@
         "slack": "https://codeigniterchat.slack.com"
     },
     "require": {
-        "php": "^7.4 || ^8.0",
-        "codeigniter4/framework": "^4.0",
-        "codeigniter4/settings": "^2.1",
-        "codeigniter4/shield": "^1.0@beta"
+        "php": "^8.2",
+        "codeigniter4/framework": "^4.7",
+        "codeigniter4/settings": "^2.4",
+        "codeigniter4/shield": "^1.5"
     },
     "require-dev": {
-        "fakerphp/faker": "^1.9",
-        "mikey179/vfsstream": "^1.6",
-        "phpunit/phpunit": "^9.1"
+        "fakerphp/faker": "^1.24",
+        "mikey179/vfsstream": "^1.6.12",
+        "phpunit/phpunit": "^11.2"
     },
     "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "Config\\": "app/Config/"
+        },
         "exclude-from-classmap": [
             "**/Database/Migrations/**"
         ]
@@ -33,11 +37,13 @@
     "config": {
         "optimize-autoloader": true,
         "preferred-install": "dist",
-        "sort-packages": true
+        "sort-packages": true,
+        "platform": {
+            "php": "8.2.0"
+        }
     },
     "scripts": {
         "test": "phpunit"
     },
-    "minimum-stability": "dev",
-    "prefer-stable": true
+    "minimum-stability": "stable"
 }

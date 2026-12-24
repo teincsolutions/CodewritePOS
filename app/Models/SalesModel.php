@@ -289,7 +289,7 @@ class SalesModel extends Model
         return $builder;
     }
 
-    public function customerLatestDays($customerId, array $cond = null)
+    public function customerLatestDays($customerId, ?array $cond = null)
     {
         $where = ['customer_id' => $customerId];
 

@@ -18,6 +18,7 @@ use App\Controllers\ProductUnitTransferController;
 use App\Controllers\PurchaseController;
 use App\Controllers\PurchaseReturnController;
 use App\Controllers\QuoteController;
+use App\Controllers\ReportsController;
 use App\Controllers\SalesController;
 use App\Controllers\SalesReturnController;
 use App\Controllers\SettingController;
@@ -53,6 +54,11 @@ $routes->group('settings', static function (RouteCollection $routes) {
 });
 
 $routes->group('reports', static function (RouteCollection $routes) {
+    $routes->get('/', [ReportsController::class, 'index'], ['filter' => 'permission:sales.report,purchases.report,stocks.report,expenses.report,customer-ledgers.report,supplier-ledgers.report,closing.report']);
+    $routes->get('revenue', [ReportsController::class, 'revenue'], ['filter' => 'permission:sales.report']);
+    $routes->get('profit-loss', [ReportsController::class, 'profit_loss'], ['filter' => 'permission:sales.report']);
+    $routes->get('expenses', [ReportsController::class, 'expenses'], ['filter' => 'permission:expenses.report']);
+    $routes->get('performance', [ReportsController::class, 'performance'], ['filter' => 'permission:sales.report']);
     $routes->get('closing', [ClosingController::class, 'report'],['filter' => 'permission:closing.report']);
     $routes->get('sales', [SalesController::class, 'daily_report'],['filter' => 'permission:sales.report']);
     $routes->get('product-sales', [SalesController::class, 'product_sales_report'],['filter' => 'permission:sales.report']);

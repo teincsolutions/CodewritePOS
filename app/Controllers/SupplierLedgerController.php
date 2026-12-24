@@ -9,7 +9,7 @@ use App\Models\SupplierModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\Response;
 
-class supplierLedgerController extends BaseController
+class SupplierLedgerController extends BaseController
 {
     /**
      * return view for list
