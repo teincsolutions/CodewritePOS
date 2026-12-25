@@ -141,15 +141,18 @@ class ProductModel extends Model
                 $model['data']->brand = $brandModel->where('id', $model['data']->brand_id)->first();
                 $model['data']->category = $catModel->where('id', $model['data']->category_id)->first();
                 $model['data']->unit = $unitModel->where('id', $model['data']->unit_id)->first();
-                $model['data']->tax = $taxModel->selectSum('rate', 'total')->whereIn('id', explode(',', $model['data']->taxes ?? ''))->first()->total ?? 0;
-                $model['data']->tax_amounts = $taxModel->select('', 'total')->whereIn('id', explode(',', $model['data']->taxes ?? ''))->first()->total ?? 0;
+                $taxAmount = $taxModel->selectSum('rate', 'total')->whereIn('id', explode(',', $model['data']->taxes ?? ''))->first()->total ?? 0;
+                $model['data']->tax = $taxAmount;
+                $model['data']->tax_amounts = $taxAmount;
             } else {
                 foreach ($model['data'] as $key => $row) {
                     $model['data'][$key]->user = $userModel->where('id', $row->user_id)->first();
                     $model['data'][$key]->brand = $brandModel->where('id', $row->brand_id)->first();
                     $model['data'][$key]->category = $catModel->where('id', $row->category_id)->first();
                     $model['data'][$key]->unit = $unitModel->where('id', $row->unit_id)->first();
-                    $model['data'][$key]->tax = $taxModel->selectSum('rate', 'total')->whereIn('id', explode(',',  $row->taxes ?? ''))->first()->total ?? 0;
+                    $taxAmount = $taxModel->selectSum('rate', 'total')->whereIn('id', explode(',',  $row->taxes ?? ''))->first()->total ?? 0;
+                    $model['data'][$key]->tax = $taxAmount;
+                    $model['data'][$key]->tax_amounts = $taxAmount;
                 }
             }
         }
