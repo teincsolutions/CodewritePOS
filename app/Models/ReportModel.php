@@ -339,8 +339,8 @@ class ReportModel extends Model
             ->join('expense_categories ec', 'ec.id=e.expense_category_id', 'left')
             ->join('expense_subcategories esc', 'esc.id=e.expense_subcategory_id', 'left')
             ->select(
-                "COALESCE(ec.label, 'Uncategorised') AS category,
-                 COALESCE(esc.label, '') AS subcategory,
+                "COALESCE(MAX(ec.label), 'Uncategorised') AS category,
+                 COALESCE(MAX(esc.label), '') AS subcategory,
                  COUNT(*) AS transactions,
                  COALESCE(SUM(e.amount), 0) AS total",
                 false

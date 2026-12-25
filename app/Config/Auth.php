@@ -445,6 +445,33 @@ class Auth extends ShieldAuth
     }
 
     /**
+     * Returns the URL the user should be redirected to if permission is denied.
+     * Falls back safely when persisted Auth.redirects settings are missing keys.
+     */
+    public function permissionDeniedRedirect(): string
+    {
+        $redirects = setting('Auth.redirects');
+        $url = is_array($redirects) && isset($redirects['permission_denied'])
+            ? $redirects['permission_denied']
+            : ($this->redirects['permission_denied'] ?? '/');
+
+        return $this->getUrl($url);
+    }
+
+    /**
+     * Returns the URL the user should be redirected to if group access is denied.
+     */
+    public function groupDeniedRedirect(): string
+    {
+        $redirects = setting('Auth.redirects');
+        $url = is_array($redirects) && isset($redirects['group_denied'])
+            ? $redirects['group_denied']
+            : ($this->redirects['group_denied'] ?? '/');
+
+        return $this->getUrl($url);
+    }
+
+    /**
      * Accepts a string which can be an absolute URL or
      * a named route or just a URI path, and returns the
      * full path.
