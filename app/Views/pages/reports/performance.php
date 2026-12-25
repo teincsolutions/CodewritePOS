@@ -93,35 +93,36 @@ foreach ($salesByUser as $cashier) {
             </div>
         </div>
         <div class="card-body">
-            <div class="table-top">
-                <div class="search-set">
-                    <div class="search-input"></div>
+            <?php if ($topProducts === []) : ?>
+                <div class="report-list-empty text-center py-5">
+                    <i class="fa fa-box-open fa-2x d-block mb-2"></i>
+                    No product sales recorded for this period.
                 </div>
-                <div class="wordset"></div>
-            </div>
-            <div class="table-responsive">
-                <table id="dt-top-products" class="table report-datatable" data-title="Sales Performance - Top Products">
-                    <thead>
-                        <tr>
-                            <th class="no-export">#</th>
-                            <th>Product</th>
-                            <th>SKU</th>
-                            <th>Category</th>
-                            <th class="text-end">Qty Sold</th>
-                            <th class="text-end">Gross Revenue</th>
-                            <th class="text-end">Returns</th>
-                            <th class="text-end">Net Revenue</th>
-                            <th class="text-end">COGS</th>
-                            <th class="text-end">Gross Profit</th>
-                            <th class="text-end">Margin</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if ($topProducts === []) : ?>
+            <?php else : ?>
+                <div class="table-top">
+                    <div class="search-set">
+                        <div class="search-input"></div>
+                    </div>
+                    <div class="wordset"></div>
+                </div>
+                <div class="table-responsive">
+                    <table id="dt-top-products" class="table report-datatable" data-title="Sales Performance - Top Products">
+                        <thead>
                             <tr>
-                                <td colspan="11" class="text-center text-muted py-4">No product sales recorded for this period.</td>
+                                <th class="no-export">#</th>
+                                <th>Product</th>
+                                <th>SKU</th>
+                                <th>Category</th>
+                                <th class="text-end">Qty Sold</th>
+                                <th class="text-end">Gross Revenue</th>
+                                <th class="text-end">Returns</th>
+                                <th class="text-end">Net Revenue</th>
+                                <th class="text-end">COGS</th>
+                                <th class="text-end">Gross Profit</th>
+                                <th class="text-end">Margin</th>
                             </tr>
-                        <?php else : ?>
+                        </thead>
+                        <tbody>
                             <?php foreach ($topProducts as $index => $product) : ?>
                                 <tr>
                                     <td><?= $index + 1 ?></td>
@@ -137,10 +138,10 @@ foreach ($salesByUser as $cashier) {
                                     <td class="text-end"><?= number_format((float) $product->margin, 1) ?>%</td>
                                 </tr>
                             <?php endforeach ?>
-                        <?php endif ?>
-                    </tbody>
-                </table>
-            </div>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif ?>
             <p class="report-filter-meta mb-0">
                 <i class="fa fa-info-circle me-1"></i>
                 Product profit is item revenue (unit price less line discount, excluding tax) minus the item unit cost.
@@ -159,31 +160,32 @@ foreach ($salesByUser as $cashier) {
                     </div>
                 </div>
                 <div class="card-body">
-                    <div class="table-top">
-                        <div class="search-set">
-                            <div class="search-input"></div>
+                    <?php if ($topCustomers === []) : ?>
+                        <div class="report-list-empty text-center py-5">
+                            <i class="fa fa-users fa-2x d-block mb-2"></i>
+                            No customer sales recorded for this period.
                         </div>
-                        <div class="wordset"></div>
-                    </div>
-                    <div class="table-responsive">
-                        <table id="dt-top-customers" class="table report-datatable" data-title="Sales Performance - Top Customers">
-                            <thead>
-                                <tr>
-                                    <th class="no-export">#</th>
-                                    <th>Customer</th>
-                                    <th class="text-end">Invoices</th>
-                                    <th class="text-end">Total Sales</th>
-                                    <th class="text-end">Paid</th>
-                                    <th class="text-end">Due</th>
-                                    <th class="text-end">Avg Sale</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php if ($topCustomers === []) : ?>
+                    <?php else : ?>
+                        <div class="table-top">
+                            <div class="search-set">
+                                <div class="search-input"></div>
+                            </div>
+                            <div class="wordset"></div>
+                        </div>
+                        <div class="table-responsive">
+                            <table id="dt-top-customers" class="table report-datatable" data-title="Sales Performance - Top Customers">
+                                <thead>
                                     <tr>
-                                        <td colspan="7" class="text-center text-muted py-4">No customer sales recorded for this period.</td>
+                                        <th class="no-export">#</th>
+                                        <th>Customer</th>
+                                        <th class="text-end">Invoices</th>
+                                        <th class="text-end">Total Sales</th>
+                                        <th class="text-end">Paid</th>
+                                        <th class="text-end">Due</th>
+                                        <th class="text-end">Avg Sale</th>
                                     </tr>
-                                <?php else : ?>
+                                </thead>
+                                <tbody>
                                     <?php foreach ($topCustomers as $index => $customer) : ?>
                                         <tr>
                                             <td><?= $index + 1 ?></td>
@@ -198,10 +200,10 @@ foreach ($salesByUser as $cashier) {
                                             <td class="text-end"><?= report_money($customer->avg_sale) ?></td>
                                         </tr>
                                     <?php endforeach ?>
-                                <?php endif ?>
-                            </tbody>
-                        </table>
-                    </div>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif ?>
                 </div>
             </div>
         </div>

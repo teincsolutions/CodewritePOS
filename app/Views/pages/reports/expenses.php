@@ -143,29 +143,30 @@ $prevRatio     = (float) $prevSummary->net_revenue > 0 ? ((float) $prevSummary->
             </div>
         </div>
         <div class="card-body">
-            <div class="table-top">
-                <div class="search-set">
-                    <div class="search-input"></div>
+            <?php if ($breakdown === []) : ?>
+                <div class="report-list-empty text-center py-5">
+                    <i class="fa fa-receipt fa-2x d-block mb-2"></i>
+                    No expenses recorded for this period.
                 </div>
-                <div class="wordset"></div>
-            </div>
-            <div class="table-responsive">
-                <table id="dt-expense-categories" class="table report-datatable" data-title="Expenses by Category <?= esc($range['from_display'] . ' to ' . $range['to_display']) ?>">
-                    <thead>
-                        <tr>
-                            <th>Category</th>
-                            <th>Sub-category</th>
-                            <th class="text-end">Transactions</th>
-                            <th class="text-end">Total (GHS)</th>
-                            <th style="width:150px">Share</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if ($breakdown === []) : ?>
+            <?php else : ?>
+                <div class="table-top">
+                    <div class="search-set">
+                        <div class="search-input"></div>
+                    </div>
+                    <div class="wordset"></div>
+                </div>
+                <div class="table-responsive">
+                    <table id="dt-expense-categories" class="table report-datatable" data-title="Expenses by Category <?= esc($range['from_display'] . ' to ' . $range['to_display']) ?>">
+                        <thead>
                             <tr>
-                                <td colspan="5" class="text-center text-muted py-4">No expenses recorded for this period.</td>
+                                <th>Category</th>
+                                <th>Sub-category</th>
+                                <th class="text-end">Transactions</th>
+                                <th class="text-end">Total (GHS)</th>
+                                <th style="width:150px">Share</th>
                             </tr>
-                        <?php else : ?>
+                        </thead>
+                        <tbody>
                             <?php foreach ($breakdown as $item) : ?>
                                 <?php $share = $totalExpenses > 0 ? ((float) $item->total / $totalExpenses) * 100 : 0; ?>
                                 <tr>
@@ -181,10 +182,10 @@ $prevRatio     = (float) $prevSummary->net_revenue > 0 ? ((float) $prevSummary->
                                     </td>
                                 </tr>
                             <?php endforeach ?>
-                        <?php endif ?>
-                    </tbody>
-                </table>
-            </div>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif ?>
         </div>
     </div>
 
@@ -196,29 +197,30 @@ $prevRatio     = (float) $prevSummary->net_revenue > 0 ? ((float) $prevSummary->
             </div>
         </div>
         <div class="card-body">
-            <div class="table-top">
-                <div class="search-set">
-                    <div class="search-input"></div>
+            <?php if ($byDay === []) : ?>
+                <div class="report-list-empty text-center py-5">
+                    <i class="fa fa-calendar-day fa-2x d-block mb-2"></i>
+                    No expenses recorded for this period.
                 </div>
-                <div class="wordset"></div>
-            </div>
-            <div class="table-responsive">
-                <table id="dt-expense-daily" class="table report-datatable" data-title="Daily Expenses <?= esc($range['from_display'] . ' to ' . $range['to_display']) ?>">
-                    <thead>
-                        <tr>
-                            <th class="no-export">#</th>
-                            <th>Date</th>
-                            <th class="text-end">Transactions</th>
-                            <th class="text-end">Total (GHS)</th>
-                            <th class="text-end">Average per Transaction</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if ($byDay === []) : ?>
+            <?php else : ?>
+                <div class="table-top">
+                    <div class="search-set">
+                        <div class="search-input"></div>
+                    </div>
+                    <div class="wordset"></div>
+                </div>
+                <div class="table-responsive">
+                    <table id="dt-expense-daily" class="table report-datatable" data-title="Daily Expenses <?= esc($range['from_display'] . ' to ' . $range['to_display']) ?>">
+                        <thead>
                             <tr>
-                                <td colspan="5" class="text-center text-muted py-4">No expenses recorded for this period.</td>
+                                <th class="no-export">#</th>
+                                <th>Date</th>
+                                <th class="text-end">Transactions</th>
+                                <th class="text-end">Total (GHS)</th>
+                                <th class="text-end">Average per Transaction</th>
                             </tr>
-                        <?php else : ?>
+                        </thead>
+                        <tbody>
                             <?php foreach ($byDay as $index => $day) : ?>
                                 <?php $avg = ((int) $day->transactions) > 0 ? (float) $day->total / (int) $day->transactions : 0; ?>
                                 <tr>
@@ -229,10 +231,10 @@ $prevRatio     = (float) $prevSummary->net_revenue > 0 ? ((float) $prevSummary->
                                     <td class="text-end"><?= report_money($avg) ?></td>
                                 </tr>
                             <?php endforeach ?>
-                        <?php endif ?>
-                    </tbody>
-                </table>
-            </div>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif ?>
         </div>
     </div>
 </div>

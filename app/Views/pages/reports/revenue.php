@@ -126,36 +126,37 @@
             </div>
         </div>
         <div class="card-body">
-            <div class="table-top">
-                <div class="search-set">
-                    <div class="search-input"></div>
+            <?php if ($rows === []) : ?>
+                <div class="report-list-empty text-center py-5">
+                    <i class="fa fa-chart-line fa-2x d-block mb-2"></i>
+                    No revenue activity for this period.
                 </div>
-                <div class="wordset"></div>
-            </div>
-            <div class="table-responsive">
-                <table id="dt-revenue" class="table report-datatable" data-title="Revenue Report <?= esc($range['from_display'] . ' to ' . $range['to_display']) ?>">
-                    <thead>
-                        <tr>
-                            <th class="no-export">#</th>
-                            <th>Date</th>
-                            <th class="text-end">Gross Sales</th>
-                            <th class="text-end">Returns</th>
-                            <th class="text-end">Net Sales</th>
-                            <th class="text-end">Tax</th>
-                            <th class="text-end">Net Revenue</th>
-                            <th class="text-end">COGS</th>
-                            <th class="text-end">Gross Profit</th>
-                            <th class="text-end">Expenses</th>
-                            <th class="text-end">Net Profit</th>
-                            <th class="text-end">Margin</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if ($rows === []) : ?>
+            <?php else : ?>
+                <div class="table-top">
+                    <div class="search-set">
+                        <div class="search-input"></div>
+                    </div>
+                    <div class="wordset"></div>
+                </div>
+                <div class="table-responsive">
+                    <table id="dt-revenue" class="table report-datatable" data-title="Revenue Report <?= esc($range['from_display'] . ' to ' . $range['to_display']) ?>">
+                        <thead>
                             <tr>
-                                <td colspan="12" class="text-center text-muted py-4">No revenue activity for this period.</td>
+                                <th class="no-export">#</th>
+                                <th>Date</th>
+                                <th class="text-end">Gross Sales</th>
+                                <th class="text-end">Returns</th>
+                                <th class="text-end">Net Sales</th>
+                                <th class="text-end">Tax</th>
+                                <th class="text-end">Net Revenue</th>
+                                <th class="text-end">COGS</th>
+                                <th class="text-end">Gross Profit</th>
+                                <th class="text-end">Expenses</th>
+                                <th class="text-end">Net Profit</th>
+                                <th class="text-end">Margin</th>
                             </tr>
-                        <?php else : ?>
+                        </thead>
+                        <tbody>
                             <?php foreach ($rows as $index => $row) : ?>
                                 <tr>
                                     <td><?= $index + 1 ?></td>
@@ -172,10 +173,10 @@
                                     <td class="text-end"><?= number_format((float) $row->margin, 1) ?>%</td>
                                 </tr>
                             <?php endforeach ?>
-                        <?php endif ?>
-                    </tbody>
-                </table>
-            </div>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif ?>
             <p class="report-filter-meta mb-0">
                 <i class="fa fa-info-circle me-1"></i>
                 Revenue is calculated from completed sales and completed sales returns in the selected period.
