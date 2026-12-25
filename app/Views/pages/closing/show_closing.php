@@ -33,15 +33,15 @@
                                         <h6>GHS <?= number_format($closing->customer_payment, 2) ?></h6>
                                     </li>
                                     <li>
-                                        <h4>Total Sales</h4>
+                                        <h4>Sales Collected</h4>
                                         <h6>GHS <?= number_format($closing->sale_total, 2) ?></h6>
                                     </li>
                                     <li>
-                                        <h4>Total Purchase Return</h4>
+                                        <h4>Purchase Return Refunds</h4>
                                         <h6>GHS <?= number_format($closing->purchase_return_total, 2) ?></h6>
                                     </li>
                                     <li>
-                                        <h4>Transfer Payment</h4>
+                                        <h4>Transfer Receipts</h4>
                                         <h6>GHS <?= number_format($closing->product_transfer_balance, 2) ?></h6>
                                     </li>
                                 </ul>
@@ -78,15 +78,15 @@
                             <div class="productdetails">
                                 <ul class="product-bar">
                                     <li>
-                                        <h4>Cash in Hand</h4>
+                                        <h4>Cash Counted in Hand</h4>
                                         <h6>GHS <?= number_format($closing->cash_in_hand, 2) ?></h6>
                                     </li>
                                     <li>
-                                        <h4>Supplier Payment</h4>
+                                        <h4>Supplier Payments Paid</h4>
                                         <h6>GHS <?= number_format($closing->supplier_payment, 2) ?></h6>
                                     </li>
                                     <li>
-                                        <h4>Total Sale Returns</h4>
+                                        <h4>Sales Refunds Paid</h4>
                                         <h6>GHS <?= number_format($closing->sale_return_total, 2) ?></h6>
                                     </li>
 
@@ -95,11 +95,12 @@
                                         <h6>GHS <?= number_format($closing->expense_total, 2) ?></h6>
                                     </li>
                                     <li>
-                                        <h4>Avaliable Balance</h4>
-                                        <h6>GHS <?= ($closing->closing_balance+$closing->cash_in_hand) < 0 ? "(" . number_format(abs($closing->closing_balance), 2) . ")" : number_format($closing->closing_balance + $closing->cash_in_hand, 2) ?></h6>
+                                        <h4>Expected Cash (Available)</h4>
+                                        <?php $availableBalance = (float) $closing->closing_balance + (float) $closing->cash_in_hand; ?>
+                                        <h6>GHS <?= $availableBalance < 0 ? "(" . number_format(abs($availableBalance), 2) . ")" : number_format($availableBalance, 2) ?></h6>
                                     </li>
                                     <li>
-                                        <h4>Closing Balance</h4>
+                                        <h4>Cash Shortage / (Overage)</h4>
                                         <h6>GHS <?= $closing->closing_balance < 0 ? "(" . number_format(abs($closing->closing_balance), 2) . ")" : number_format($closing->closing_balance, 2) ?></h6>
                                     </li>
                                 </ul>
@@ -123,6 +124,10 @@
                     </div>
                 </div>
                 <div class="card-footer text-end">
+                    <?php if (auth()->user()->can('closing.report')) : ?>
+                        <?php $closingDate = date('d-m-Y', strtotime($closing->created_at)); ?>
+                        <a href="<?= site_url('reports/closing') . '?' . http_build_query(['period' => 'custom', 'date_from' => $closingDate, 'date_to' => $closingDate, 'store_id' => $closing->store_id, 'closing_id' => $closing->id]) . '#closing-detail' ?>" class="me-3 btn btn-outline-primary"><i class="fa fa-file-invoice-dollar me-1"></i> View Z-Report</a>
+                    <?php endif ?>
                     <a onclick="viewReport('<?=site_url('print/closing/'.$closing->id) ?>')" href="javascript:void(0);" class="me-3 btn btn-success"><i class="fa fa-print fa-lg"></i> Print Report</a>
                     <a href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#edit-closing" class="btn btn-primary">Update Status</a>
                 </div>

@@ -10259,15 +10259,15 @@
                         <h6>GHS <?= number_format($report->customer_payment, 2) ?></h6>
                     </li>
                     <li>
-                        <h4>Total Sales</h4>
+                        <h4>Sales Collected</h4>
                         <h6>GHS <?= number_format($report->sale_total, 2) ?></h6>
                     </li>
                     <li>
-                        <h4>Total Purchase Return</h4>
+                        <h4>Purchase Return Refunds</h4>
                         <h6>GHS <?= number_format($report->purchase_return_total, 2) ?></h6>
                     </li>
                     <li>
-                        <h4>Transfer Payment</h4>
+                        <h4>Transfer Receipts</h4>
                         <h6>GHS <?= number_format($report->product_transfer_balance, 2) ?></h6>
                     </li>
                 </ul>
@@ -10278,15 +10278,15 @@
             <div class="productdetails">
                 <ul class="product-bar">
                     <li>
-                        <h4>Cash in Hand</h4>
+                        <h4>Cash Counted in Hand</h4>
                         <h6>GHS <?= number_format($report->cash_in_hand, 2) ?></h6>
                     </li>
                     <li>
-                        <h4>Supplier Payment</h4>
+                        <h4>Supplier Payments Paid</h4>
                         <h6>GHS <?= number_format($report->supplier_payment, 2) ?></h6>
                     </li>
                     <li>
-                        <h4>Total Sale Returns</h4>
+                        <h4>Sales Refunds Paid</h4>
                         <h6>GHS <?= number_format($report->sale_return_total, 2) ?></h6>
                     </li>
 
@@ -10295,11 +10295,12 @@
                         <h6>GHS <?= number_format($report->expense_total, 2) ?></h6>
                     </li>
                     <li>
-                        <h4>Avaliable Balance</h4>
-                        <h6>GHS <?= ($report->closing_balance + $report->cash_in_hand) < 0 ? "(" . number_format(abs($report->closing_balance), 2) . ")" : number_format($report->closing_balance + $report->cash_in_hand, 2) ?></h6>
+                        <h4>Expected Cash (Available)</h4>
+                        <?php $availableBalance = (float) $report->closing_balance + (float) $report->cash_in_hand; ?>
+                        <h6>GHS <?= $availableBalance < 0 ? "(" . number_format(abs($availableBalance), 2) . ")" : number_format($availableBalance, 2) ?></h6>
                     </li>
                     <li>
-                        <h4>Closing Balance</h4>
+                        <h4>Cash Shortage / (Overage)</h4>
                         <h6>GHS <?= $report->closing_balance < 0 ? "(" . number_format(abs($report->closing_balance), 2) . ")" : number_format($report->closing_balance, 2) ?></h6>
                     </li>
                 </ul>

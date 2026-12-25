@@ -2,453 +2,461 @@
 
 namespace App\Controllers;
 
-use App\Controllers\BaseController;
-use App\Models\CustomerLedgerModel;
-use App\Models\CustomerModel;
-use App\Models\ExpenseModel;
-use App\Models\ProductTransferModel;
-use App\Models\PurchaseModel;
-use App\Models\PurchaseReturnModel;
-use App\Models\SalesModel;
-use App\Models\SalesReturnModel;
+use App\Libraries\ReportPeriod;
+use App\Models\ClosingReportModel;
 use App\Models\StoreClosingModel;
-use App\Models\StoreLedgerModel;
 use App\Models\StoreModel;
-use App\Models\SupplierLedgerModel;
-use App\Models\SupplierModel;
 use App\Models\UserModel;
-use CodeIgniter\Database\Database as DatabaseDatabase;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\Response;
 use Config\Database;
+use Throwable;
 
 class ClosingController extends BaseController
 {
-
     public function index(): string
     {
         $stores = (new UserModel())->getMyStores();
 
         $data = [
-            'title' => 'Closing List',
-            'context' => 'user:' . user_id(),
+            'title'    => 'Closing List',
+            'context'  => 'user:' . user_id(),
             'settings' => service('settings'),
-            'stores' => $stores,
+            'stores'   => $stores,
         ];
+
         return view('pages/closing/list_closing', $data);
     }
 
     public function show($id = null): string
     {
         $closingModel = new StoreClosingModel();
-
         $closing = $closingModel->where('id', $id)->first();
-        $data = [
-            'closing' => $closing,
-            'title' => 'Details of Closing',
-        ];
-        if (!$closing) throw PageNotFoundException::forPageNotFound('Closing Record Not Found!');
 
-        return view('pages/closing/show_closing', $data);
+        if (! $closing) {
+            throw PageNotFoundException::forPageNotFound('Closing Record Not Found!');
+        }
+
+        return view('pages/closing/show_closing', [
+            'closing' => $closing,
+            'title'   => 'Details of Closing',
+        ]);
     }
 
     /**
-     * return view for list
-     * @return Response - http response
+     * Thermal/pos receipt payload for a single closing.
      */
     public function print($id)
     {
         $model = new StoreClosingModel();
         $res = [
-            'status' => false,
-            'data' => null,
-            'message' => "Invoice not found!",
+            'status'  => false,
+            'data'    => null,
+            'message' => 'Invoice not found!',
         ];
         $report = $model->where('id', $id)->first();
 
         if ($report) {
             $res = array_merge($res, [
-                'status' => true,
-                'data' => $report,
+                'status'  => true,
+                'data'    => $report,
                 'receipt' => view('pages/closing/closing_receipt', ['report' => $report]),
-                'message' => "Invoice found!",
+                'message' => 'Invoice found!',
             ]);
         }
-        return $this->response->setJSON($res);
-    }
 
-    public function report(): string
-    {
-        $stores = (new UserModel())->getMyStores();
-        $saleModel = new SalesModel();
-        $saleReturnModel = new SalesReturnModel();
-        $purchaseModel = new PurchaseModel();
-        $purchaseReturnModel = new PurchaseReturnModel();
-        $transferModel = new ProductTransferModel();
-        $customerModel = new CustomerModel();
-        $supplierModel = new SupplierModel();
-        $expenseModel = new ExpenseModel();
-
-        $report = null;
-
-        $saleBuilder = $saleModel->builder();
-        $saleReturnBuilder = $saleReturnModel->builder();
-        $purchaseBuilder = $purchaseModel->builder();
-        $purchaseReturnBuilder = $purchaseReturnModel->builder();
-        $transferBuilder = $transferModel->builder();
-        $expenseBuilder = $expenseModel->builder();
-
-        $from = date('Y-m-d H:i', strtotime($this->request->getVar('date_from')));
-        $to = date('Y-m-d H:i', strtotime($this->request->getVar('date_to')));
-
-        if (
-            $this->request->getVar('date_from')
-            && $this->request->getVar('date_to')
-            && $this->request->getVar('store_id')
-        ) {
-            $db = Database::connect();
-            $qfrom  = $db->escape($from);
-            $qto = $db->escape($to);
-            $storeId = $this->request->getVar('store_id');
-
-            $sales = $saleBuilder->select('SUM(total_amount) as totalAmount, SUM(paid) as totalPaid,SUM(discount) as totalDiscount')
-                ->join('store_closings', 'store_closings.id=store_closing_id')
-                ->where("store_closings.created_at BETWEEN $qfrom AND $qto")
-                ->where('store_closings.store_id', $storeId)->get()->getFirstRow();
-
-            $saleReturns = $saleReturnBuilder->select('SUM(total_amount) as totalAmount, SUM(paid) as totalPaid,SUM(discount) as totalDiscount')
-                ->join('store_closings', 'store_closings.id=store_closing_id')
-                ->where("store_closings.created_at BETWEEN $qfrom AND $qto")
-                ->where('store_closings.store_id', $storeId)->get()->getFirstRow();
-
-            $purchases = $purchaseBuilder->select('SUM(total_amount) as totalAmount, SUM(paid) as totalPaid')
-                ->join('store_closings', 'store_closings.id=store_closing_id')
-                ->where("store_closings.created_at BETWEEN $qfrom AND $qto")
-                ->where('store_closings.store_id', $storeId)->get()->getFirstRow();
-
-            $purchaseReturns =  $purchaseReturnBuilder->select('SUM(total_amount) as totalAmount, SUM(paid) as totalPaid,SUM(discount) as totalDiscount')
-                ->join('store_closings', 'store_closings.id=store_closing_id')
-                ->where("store_closings.created_at BETWEEN $qfrom AND $qto")
-                ->where('store_closings.store_id', $storeId)->get()->getFirstRow();
-
-            // $transferBuilder->select('SUM(total_amount) as totalAmount, SUM(paid) as totalPaid')
-            // ->join('store_closings','store_closings.id=store_closing_id')
-            // ->where("store_closings.created_at BETWEEN $qfrom AND $qto")
-            //->where('store_closings.store_id', $storeId)->get()->getFirstRow();
-
-            $q = '(SELECT SUM((customer_ledgers.credit - customer_ledgers.debit)) from customer_ledgers where customer_ledgers.customer_id=customers.id) < ';
-            $customers = $customerModel->where($q, 0, false)->findAll();
-
-            $q = '(SELECT SUM((supplier_ledgers.credit - supplier_ledgers.debit)) from supplier_ledgers where supplier_ledgers.supplier_id=suppliers.id) < ';
-            $suppliers = $supplierModel->where($q, 0, false)->findAll();
-
-            $expenses = $expenseBuilder->select('SUM(amount) as subTotal, expense_categories.label as category, expense_category_id')
-                ->join('expense_categories', 'expense_categories.id=expenses.expense_category_id')
-                ->join('store_closings', 'store_closings.id=store_closing_id')
-                ->where("store_closings.created_at BETWEEN $qfrom AND $qto")
-                ->where('expense_subcategory_id', null)
-                ->where('store_closings.store_id', $storeId)
-                ->groupBy('expense_category_id')
-                ->orderBy('expense_subcategory_id', 'asc')
-                ->get()->getResult();
-
-            foreach ($expenses as $key => $row) {
-                $expenses[$key]->subExpenses = $expenseBuilder->select('SUM(amount) as subTotal, expense_categories.label as category, expense_subcategories.label as subCategory, expenses.expense_category_id,expense_subcategory_id')
-                    ->join('expense_categories', 'expense_categories.id=expenses.expense_category_id')
-                    ->join('expense_subcategories', 'expense_subcategories.id=expenses.expense_subcategory_id')
-                    ->join('store_closings', 'store_closings.id=store_closing_id')
-                    ->where('expenses.expense_category_id', $row->expense_category_id)
-                    ->where("store_closings.created_at BETWEEN $qfrom AND $qto")
-                    ->where('store_closings.store_id', $storeId)
-                    ->groupBy('expense_subcategory_id')
-                    ->get()->getResult();
-            }
-
-            $report = [
-                'from' => $from,
-                'to' => $to,
-                'sales' => $sales,
-                'saleReturns' => $saleReturns,
-                'purchases' => $purchases,
-                'purchaseReturns' => $purchaseReturns,
-                'customers' => $customers,
-                'suppliers' => $suppliers,
-                'expenses' => $expenses
-            ];
-        }
-
-        $data = [
-            'title' => 'Closing List',
-            'context' => 'user:' . user_id(),
-            'settings' => service('settings'),
-            'stores' => $stores,
-            'report' => $report
-        ];
-        return view('pages/reports/closing_report', $data);
-    }
-
-    public function store(): string
-    {
-        $storeModel = new StoreModel();
-        $saleModel = new SalesModel();
-        $saleReturnModel = new SalesReturnModel();
-        $purchaseReturnModel = new PurchaseReturnModel();
-        $transferModel = new ProductTransferModel();
-        $customerLedgerModel = new CustomerLedgerModel();
-        $supplierLedgerModel = new SupplierLedgerModel();
-        $expenseModel = new ExpenseModel();
-        $closingModel = new StoreClosingModel();
-        $storeLedgerModel = new StoreLedgerModel();
-
-        $storeId = $this->request->getVar('store_id');
-        $store = $storeModel->where('id', $storeId)->first();
-        $closingWhere = ['status' => 'pending'];
-        $closing = $closingModel->where($closingWhere)->orderBy('id', 'desc')->first();
-        $stores = (new UserModel())->getMyStores();
-        $data = [
-            'stores' => $stores,
-            'title' => 'Store Closing',
-        ];
-
-        if ($store) {
-            $opening_balance = $closing ? $closing->closing_balance + $closing->cash_in_hand : 0.0;
-            $cashup =  $storeLedgerModel->builder()
-                ->selectSum('credit', 'total')
-                ->where('store_closing_id', null)
-                ->where('store_ledgers.store_id', $storeId)->get()
-                ->getRowObject()->total;
-
-            $where = [
-                'store_closing_id' => null,
-                'store_id' => $store->id,
-            ];
-            $customer_payment =  $customerLedgerModel->builder()
-                ->join('sales', 'sales.id=customer_ledgers.sale_id')
-                ->where('customer_ledgers.store_closing_id', null)
-                ->where('sales.store_closing_id !=', null)
-                ->where('ledger_type', 'sales')
-                ->where('customer_ledgers.store_id', $storeId)
-                ->selectSum('credit', 'total')->get()->getFirstRow()->total;
-
-            $walkin = $saleModel->builder()->where($where)
-                ->where('order_status', 'completed')
-                ->where('type', 'walk-in-customer')
-                ->selectSum('total_amount', 'total')->get()->getFirstRow()->total;
-            $cust = $customerLedgerModel->builder()
-                ->join('sales', 'sales.id=customer_ledgers.sale_id')
-                ->where('customer_ledgers.store_closing_id', null)
-                ->where('sales.store_closing_id', null)
-                ->where('ledger_type', 'sales')
-                ->where('customer_ledgers.store_id', $storeId)
-                ->selectSum('credit', 'total')->get()->getFirstRow()->total;
-
-            $sale_total = $walkin + $cust;
-
-            $sale_return_total = $saleReturnModel->builder()->where($where)
-                ->where('sales_returns.order_status', 'completed')
-                ->selectSum('sales_returns.paid', 'total')->get()->getFirstRow()->total;
-            $where = [
-                'store_closing_id' => null,
-                'store_id' => $store->id,
-            ];
-            $supplier_payment =  $supplierLedgerModel->builder()->where($where)
-                ->where('ledger_type', 'purchases')
-                ->selectSum('debit', 'total')->get()->getFirstRow()->total;
-
-            $purchase_return_total = $purchaseReturnModel->builder()->where($where)
-                ->selectSum('purchase_returns.paid', 'total')->get()->getFirstRow()->total;
-            $where = [
-                'store_closing_id' => null,
-                'store_id' => $store->id,
-                'expenses.deleted_at' => null
-            ];
-            $expense_total = $expenseModel->builder()->where($where)
-                ->selectSum('amount', 'total')->get()->getFirstRow()->total;
-            $where = [
-                'store_closing_id' => null,
-                'from_store_id' => $store->id,
-            ];
-            $product_transfer_total = $transferModel->builder()->where($where)
-                ->selectSum('paid', 'total')->get()->getFirstRow()->total;
-
-            $data = array_merge($data, [
-                'store' => $store,
-                'opening_balance' => $opening_balance,
-                'cashup' => $cashup,
-                'expense_total' => $expense_total,
-                'customer_payment' => $customer_payment,
-                'supplier_payment' => $supplier_payment,
-                'sale_total' => $sale_total,
-                'product_transfer_total' => $product_transfer_total,
-                'sale_return_total' => $sale_return_total,
-                'purchase_return_total' => $purchase_return_total,
-            ]);
-        }
-        return view('pages/closing/store', $data);
-    }
-
-    public function save()
-    {
-        $model = new StoreClosingModel();
-        $saleModel = new SalesModel();
-        $saleReturnModel = new SalesReturnModel();
-        $purchaseModel = new PurchaseModel();
-        $purchaseReturnModel = new PurchaseReturnModel();
-        $transferModel = new ProductTransferModel();
-        $customerLedgerModel = new CustomerLedgerModel();
-        $supplierLedgerModel = new SupplierLedgerModel();
-        $expenseModel = new ExpenseModel();
-        $storeLedgerModel = new StoreLedgerModel();
-
-        $inputs = $this->request->getVar();
-
-        if (auth()->user())
-            $inputs['user_id'] = auth()->user()->id;
-
-        if (!auth()->user()->can('closing.create'))
-            return $this->response->setJSON([
-                'status' => false,
-                'message' => "Don't have permission to create this record!"
-            ]);
-
-        $res = [
-            'status' => false,
-            'data' => null,
-            'message' => null,
-            'input' => $inputs,
-        ];
-        $this->db = Database::connect();
-
-        try {
-            $this->db->transException(true)->transStart();
-            if ($model->save($inputs)) {
-                $id = $model->getInsertID();
-                $data = ['store_closing_id' => $id];
-                $where = ['store_closing_id' => null, 'store_id' => $inputs['store_id']];
-                $saleModel->where($where);
-                $saleModel->update(null, $data);
-                $purchaseModel->where($where);
-                $purchaseModel->update(null, $data);
-                $purchaseReturnModel->where($where);
-                $purchaseReturnModel->update(null, $data);
-                $saleReturnModel->where($where);
-                $saleReturnModel->update(null, $data);
-                $storeLedgerModel->where($where);
-                $storeLedgerModel->update(null, $data);
-                $customerLedgerModel->where($where);
-                $customerLedgerModel->update(null, $data);
-                $supplierLedgerModel->where($where);
-                $supplierLedgerModel->update(null, $data);
-                $expenseModel->where($where);
-                $expenseModel->update(null, $data);
-                $transferModel->where([
-                    'store_closing_id' => null,
-                    'from_store_id' => $inputs['store_id']
-                ]);
-                $transferModel->update(null, $data);
-
-                $res = array_merge($res, [
-                    'status' => true,
-                    'message' => "Closing created successfully!",
-                    'data' => $model->find($model->getInsertID()),
-                ]);
-            } else {
-                $res = array_merge($res, [
-                    'status' => false,
-                    'message' => "Couldn't be created!"
-                ]);
-            }
-            $this->db->transComplete();
-        } catch (DatabaseException $e) {
-            $res = array_merge($res, [
-                'message' => $e->getMessage(),
-            ]);
-        }
         return $this->response->setJSON($res);
     }
 
     /**
-     * return json for update
-     * @return Response - http response
+     * Closing & cash reconciliation report for a period and store.
      */
+    public function report(): string
+    {
+        $stores  = (new UserModel())->getMyStores();
+        $allowed = array_map(static fn ($store) => (int) $store->id, $stores);
+
+        $storeVar = $this->request->getVar('store_id');
+        $storeId  = is_scalar($storeVar) ? (int) $storeVar : 0;
+        if ($storeId > 0 && ! in_array($storeId, $allowed, true)) {
+            $storeId = 0;
+        }
+
+        $period   = $this->request->getVar('period');
+        $dateFrom = $this->request->getVar('date_from');
+        $dateTo   = $this->request->getVar('date_to');
+
+        $range = ReportPeriod::resolve(
+            is_string($period) ? $period : null,
+            is_string($dateFrom) ? $dateFrom : null,
+            is_string($dateTo) ? $dateTo : null,
+            'this_month'
+        );
+
+        $reportModel = new ClosingReportModel();
+
+        $closings = $reportModel->getClosings($range['from'], $range['to'], $storeId > 0 ? $storeId : null);
+        $closingIds = array_map(static fn ($closing) => (int) $closing->id, $closings);
+
+        $summary     = $reportModel->getPeriodSnapshotSummary($closingIds);
+        $sales       = $reportModel->getSalesBreakdown($closingIds);
+        $expenses    = $reportModel->getExpenseBreakdown($closingIds);
+        $payments    = $reportModel->getPaymentBreakdown($closingIds);
+        $purchases   = $reportModel->getPurchaseBreakdown($closingIds);
+        $stock       = $reportModel->getStockMovement($closingIds, $storeId > 0 ? $storeId : null);
+
+        $expensesTotal = 0.0;
+        foreach ($expenses as $expense) {
+            $expensesTotal += (float) $expense->total;
+        }
+        $netProfit = (float) $sales->gross_profit - $expensesTotal;
+
+        // Select the closing shown in the Z-report section.
+        $closingVar = $this->request->getVar('closing_id');
+        $selectedClosingId = is_scalar($closingVar) ? (int) $closingVar : 0;
+        $selectedClosing = null;
+
+        if ($selectedClosingId > 0) {
+            foreach ($closings as $closing) {
+                if ((int) $closing->id === $selectedClosingId) {
+                    $selectedClosing = $closing;
+                    break;
+                }
+            }
+
+            if (! $selectedClosing) {
+                $candidate = $reportModel->getClosing($selectedClosingId);
+                if ($candidate && ($storeId === 0 || (int) $candidate->store_id === $storeId)) {
+                    $selectedClosing = $candidate;
+                }
+            }
+        }
+
+        if (! $selectedClosing && $closings !== []) {
+            $selectedClosing = $closings[0];
+        }
+
+        $detail = null;
+        if ($selectedClosing) {
+            $detailIds = [(int) $selectedClosing->id];
+            $detailSales = $reportModel->getSalesBreakdown($detailIds);
+            $detailExpenses = $reportModel->getExpenseBreakdown($detailIds);
+            $detailExpensesTotal = 0.0;
+            foreach ($detailExpenses as $expense) {
+                $detailExpensesTotal += (float) $expense->total;
+            }
+
+            $detail = [
+                'closing'        => $selectedClosing,
+                'sales'          => $detailSales,
+                'payments'       => $reportModel->getPaymentBreakdown($detailIds),
+                'expenses'       => $detailExpenses,
+                'expenses_total' => $detailExpensesTotal,
+                'purchases'      => $reportModel->getPurchaseBreakdown($detailIds),
+                'stock'          => $reportModel->getStockMovement($detailIds, (int) $selectedClosing->store_id),
+                'net_profit'     => (float) $detailSales->gross_profit - $detailExpensesTotal,
+            ];
+        }
+
+        $open = $storeId > 0 ? $reportModel->getUnclosedActivity($storeId) : null;
+
+        return view('pages/reports/closing_report', [
+            'title'            => 'Closing Report',
+            'context'          => 'user:' . user_id(),
+            'settings'         => service('settings'),
+            'stores'           => $stores,
+            'selectedStoreId'  => $storeId > 0 ? $storeId : null,
+            'range'            => $range,
+            'period'           => $range['period'],
+            'closings'         => $closings,
+            'summary'          => $summary,
+            'sales'            => $sales,
+            'expenses'         => $expenses,
+            'expensesTotal'    => $expensesTotal,
+            'netProfit'        => $netProfit,
+            'payments'         => $payments,
+            'purchases'        => $purchases,
+            'stock'            => $stock,
+            'detail'           => $detail,
+            'open'             => $open,
+            'selectedClosingId' => $selectedClosing ? (int) $selectedClosing->id : null,
+        ]);
+    }
+
+    /**
+     * Closing form. All figures are calculated from unclosed transactions.
+     */
+    public function store(): string
+    {
+        $storeModel = new StoreModel();
+        $storeVar   = $this->request->getVar('store_id');
+        $storeId    = is_scalar($storeVar) ? (int) $storeVar : 0;
+
+        $stores  = (new UserModel())->getMyStores();
+        $allowed = array_map(static fn ($store) => (int) $store->id, $stores);
+
+        $store = null;
+        if ($storeId > 0 && in_array($storeId, $allowed, true)) {
+            $store = $storeModel->where('id', $storeId)->first();
+        }
+
+        $data = [
+            'stores' => $stores,
+            'title'  => 'Store Closing',
+        ];
+
+        if ($store) {
+            $activity = (new ClosingReportModel())->getUnclosedActivity((int) $store->id);
+
+            $data = array_merge($data, [
+                'store'                     => $store,
+                'opening_balance'           => $activity['opening_balance'],
+                'cashup'                    => $activity['cashup'],
+                'expense_total'             => $activity['expense_total'],
+                'customer_payment'          => $activity['customer_payment'],
+                'supplier_payment'          => $activity['supplier_payment'],
+                'sale_total'                => $activity['sale_total'],
+                'product_transfer_balance'  => $activity['product_transfer_total'],
+                'product_transfer_total'    => $activity['product_transfer_total'],
+                'sale_return_total'         => $activity['sale_return_total'],
+                'purchase_return_total'     => $activity['purchase_return_total'],
+                'stock_adjust_total'        => $activity['stock_adjust_total'],
+                'expected_cash'             => $activity['expected_cash'],
+            ]);
+        }
+
+        return view('pages/closing/store', $data);
+    }
+
+    /**
+     * Create a closing. Totals are recalculated server-side from the database
+     * and every unclosed transaction for the store is attached to the closing.
+     */
+    public function save()
+    {
+        if (! auth()->user()->can('closing.create')) {
+            return $this->response->setJSON([
+                'status'  => false,
+                'message' => "Don't have permission to create this record!",
+            ]);
+        }
+
+        $inputs = $this->request->getVar();
+
+        $storeVar = $inputs['store_id'] ?? null;
+        $storeId  = is_scalar($storeVar) ? (int) $storeVar : 0;
+
+        $cashVar = $inputs['cash_in_hand'] ?? null;
+        if (! is_scalar($cashVar) || ! is_numeric($cashVar) || (float) $cashVar < 0) {
+            return $this->response->setJSON([
+                'status'  => false,
+                'message' => 'Enter a valid cash counted amount.',
+            ]);
+        }
+        $cashInHand = round((float) $cashVar, 2);
+
+        $stores  = (new UserModel())->getMyStores();
+        $allowed = array_map(static fn ($store) => (int) $store->id, $stores);
+        if ($storeId <= 0 || ! in_array($storeId, $allowed, true)) {
+            return $this->response->setJSON([
+                'status'  => false,
+                'message' => 'Select a valid store.',
+            ]);
+        }
+
+        $res = [
+            'status'  => false,
+            'data'    => null,
+            'message' => null,
+            'input'   => $inputs,
+        ];
+
+        $db = Database::connect();
+        $this->db = $db;
+
+        try {
+            $db->transException(true)->transStart();
+
+            $activity = (new ClosingReportModel())->getUnclosedActivity($storeId);
+
+            $openingBalance = round((float) $activity['opening_balance'], 2);
+            $cashup         = round((float) $activity['cashup'], 2);
+            $customerPay    = round((float) $activity['customer_payment'], 2);
+            $saleTotal      = round((float) $activity['sale_total'], 2);
+            $purchaseReturn = round((float) $activity['purchase_return_total'], 2);
+            $transferPay    = round((float) $activity['product_transfer_total'], 2);
+            $supplierPay    = round((float) $activity['supplier_payment'], 2);
+            $salesReturn    = round((float) $activity['sale_return_total'], 2);
+            $expenseTotal   = round((float) $activity['expense_total'], 2);
+            $stockAdjust    = round((float) $activity['stock_adjust_total'], 2);
+
+            $totalInflows  = $openingBalance + $cashup + $customerPay + $saleTotal + $purchaseReturn + $transferPay;
+            $totalOutflows = $supplierPay + $salesReturn + $expenseTotal + $cashInHand;
+            $closingBalance = round($totalInflows - $totalOutflows, 2);
+
+            $closingData = [
+                'store_id'                 => $storeId,
+                'opening_balance'          => $openingBalance,
+                'stock_adjust_balance'     => $stockAdjust,
+                'product_transfer_balance' => $transferPay,
+                'customer_payment'         => $customerPay,
+                'supplier_payment'         => $supplierPay,
+                'sale_total'               => $saleTotal,
+                'sale_return_total'        => $salesReturn,
+                'purchase_return_total'    => $purchaseReturn,
+                'expense_total'            => $expenseTotal,
+                'cash_in_hand'             => $cashInHand,
+                'cashup'                   => $cashup,
+                'closing_balance'          => $closingBalance,
+                'status'                   => 'pending',
+                'user_id'                  => auth()->user()->id,
+            ];
+
+            $model = new StoreClosingModel();
+            $id = $model->insert($closingData, true);
+
+            if (! $id) {
+                throw new DatabaseException('Closing could not be saved.');
+            }
+
+            $link = ['store_closing_id' => $id];
+
+            $db->table('sales')
+                ->where('store_closing_id', null)
+                ->where('store_id', $storeId)
+                ->where('order_status', 'completed')
+                ->update($link);
+
+            $db->table('sales_returns')
+                ->where('store_closing_id', null)
+                ->where('store_id', $storeId)
+                ->where('order_status', 'completed')
+                ->update($link);
+
+            $db->table('purchases')
+                ->where('store_closing_id', null)
+                ->where('store_id', $storeId)
+                ->where('order_status', 'completed')
+                ->update($link);
+
+            $db->table('purchase_returns')
+                ->where('store_closing_id', null)
+                ->where('store_id', $storeId)
+                ->where('order_status', 'completed')
+                ->update($link);
+
+            $db->table('expenses')
+                ->where('store_closing_id', null)
+                ->where('store_id', $storeId)
+                ->where('deleted_at', null)
+                ->update($link);
+
+            $db->table('product_transfers')
+                ->where('store_closing_id', null)
+                ->where('from_store_id', $storeId)
+                ->where('order_status', 'completed')
+                ->update($link);
+
+            foreach (['customer_ledgers', 'supplier_ledgers', 'store_ledgers', 'stock_adjustments'] as $table) {
+                $db->table($table)
+                    ->where('store_closing_id', null)
+                    ->where('store_id', $storeId)
+                    ->update($link);
+            }
+
+            $db->transComplete();
+
+            if ($db->transStatus()) {
+                $res = array_merge($res, [
+                    'status'  => true,
+                    'message' => 'Closing created successfully!',
+                    'data'    => $model->find($id),
+                ]);
+            } else {
+                $res['message'] = "Couldn't be created!";
+            }
+        } catch (Throwable $e) {
+            $db->transRollback();
+            $res['message'] = $e->getMessage();
+        }
+
+        return $this->response->setJSON($res);
+    }
+
     public function update()
     {
-
         $model = new StoreClosingModel();
         $inputs = $this->request->getVar();
-        if (auth()->user())
+        if (auth()->user()) {
             $inputs['approval_user_id'] = auth()->user()->id;
-        if ($inputs['status'] === 'approved')
-            $inputs['approved_at'] = date('Y-m-d H:i:s');
-        else   $inputs['approved_at'] = null;
+        }
+        $inputs['approved_at'] = ($inputs['status'] ?? null) === 'approved' ? date('Y-m-d H:i:s') : null;
 
         $id = $this->request->getPost('id');
         $res = [
-            'status' => false,
-            'data' => null,
+            'status'  => false,
+            'data'    => null,
             'message' => null,
-            'input' => $inputs,
+            'input'   => $inputs,
         ];
         $closing = $model->where('id', $id)->first();
 
         if ($closing) {
-            if (!auth()->user()->can('closing.approve'))
+            if (! auth()->user()->can('closing.approve')) {
                 return $this->response->setJSON([
-                    'status' => false,
-                    'message' => "Don't have permission to approve this record!"
+                    'status'  => false,
+                    'message' => "Don't have permission to approve this record!",
                 ]);
+            }
 
             if ($model->save($inputs)) {
                 $res = array_merge($res, [
-                    'status' => true,
-                    'message' => "Status updated successfully!",
-                    'data' => $model->find($id),
+                    'status'  => true,
+                    'message' => 'Status updated successfully!',
+                    'data'    => $model->find($id),
                 ]);
             } else {
                 $res = array_merge($res, [
-                    'status' => false,
-                    'message' => "Couldn't be updated!"
+                    'status'  => false,
+                    'message' => "Couldn't be updated!",
                 ]);
             }
         }
+
         return $this->response->setJSON($res);
     }
-    /**
-     * return json for datatables
-     * @return Response - http response
-     */
+
     public function datatable(): Response
     {
         $inputs = $this->request->getVar();
         $model = new StoreClosingModel();
+
         return $this->response->setJSON(toDatatableResult($model, $inputs));
     }
 
-    /**
-     * return jwon for delete
-     * @return Response - http response
-     */
     public function delete($id = null)
     {
-        if (!auth()->user()->can('closing.delete'))
+        if (! auth()->user()->can('closing.delete')) {
             return $this->response->setJSON([
-                'status' => false,
-                'message' => "Don't have permission to delete this record!"
+                'status'  => false,
+                'message' => "Don't have permission to delete this record!",
             ]);
+        }
 
         $model = new StoreClosingModel();
         if ($model->delete($id)) {
             $res = [
-                'status' => true,
-                'message' => "Closing deleted successfully!",
+                'status'  => true,
+                'message' => 'Closing deleted successfully!',
             ];
         } else {
             $res = [
-                'status' => false,
-                'message' => "Couldn't be deleted!"
+                'status'  => false,
+                'message' => "Couldn't be deleted!",
             ];
         }
+
         return $this->response->setJSON($res);
     }
 }

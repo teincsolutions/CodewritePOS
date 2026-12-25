@@ -64,19 +64,19 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="sale_total">Total Sales</label>
+                                    <label for="sale_total">Sales Collected</label>
                                     <input type="number" name="sale_total" value="<?= isset($closing) ? $closing->sale_total : number_format($sale_total ?? 0, 2, '.', '') ?>" class="form-control" readonly required>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="purchase_return_total">Total Purchase Returns</label>
+                                    <label for="purchase_return_total">Purchase Return Refunds</label>
                                     <input type="number" name="purchase_return_total" value="<?= isset($closing) ? $closing->purchase_return_total : number_format($purchase_return_total ?? 0, 2, '.', '') ?>" class="form-control" readonly required>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="product_transfer_balance">Transfer Payment</label>
+                                    <label for="product_transfer_balance">Transfer Receipts</label>
                                     <input type="number" name="product_transfer_balance" value="<?= isset($closing) ? $closing->product_transfer_balance : number_format($product_transfer_balance ?? 0, 2, '.', '') ?>" class="form-control" readonly required>
                                 </div>
                             </div>
@@ -87,19 +87,19 @@
                         <div class="row mt-3">
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="cash_in_hand">Cash in Hand</label>
-                                    <input type="number" onchange="updateClosing()" onkeyup="updateClosing()" name="cash_in_hand" value="<?= isset($closing) ? $closing->cash_in_hand : null ?>" class="form-control" placeholder="Cash in Hand" required>
+                                    <label for="cash_in_hand">Cash Counted in Hand</label>
+                                    <input type="number" step="0.01" min="0" onchange="updateClosing()" onkeyup="updateClosing()" name="cash_in_hand" value="<?= isset($closing) ? $closing->cash_in_hand : null ?>" class="form-control" placeholder="Cash Counted in Hand" required>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="supplier_payment">Supplier Payments</label>
+                                    <label for="supplier_payment">Supplier Payments Paid</label>
                                     <input type="number" name="supplier_payment" value="<?= isset($closing) ? $closing->supplier_payment : number_format($supplier_payment ?? 0, 2, '.', '') ?>" class="form-control" readonly required>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="sale_return_total">Total Sale Returns</label>
+                                    <label for="sale_return_total">Sales Refunds Paid</label>
                                     <input type="number" name="sale_return_total" value="<?= isset($closing) ? $closing->sale_return_total : number_format($sale_return_total ?? 0, 2, '.', '') ?>" class="form-control" readonly required>
                                 </div>
                             </div>
@@ -111,15 +111,26 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="avaliable_balance">Avaliable Balance</label>
-                                    <input type="number" name="avaliable_balance" value="<?= isset($closing) ? number_format($closing->closing_balance + $closing->cash_in_hand, 2, '.', '') : null ?>" class="form-control" placeholder="Avaliable Balance" readonly required>
+                                    <label for="stock_adjust_balance">Stock Adjustments (non-cash)</label>
+                                    <input type="number" name="stock_adjust_balance" value="<?= isset($closing) ? $closing->stock_adjust_balance : number_format($stock_adjust_total ?? 0, 2, '.', '') ?>" class="form-control" readonly>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="closing_balance">Closing Balance</label>
-                                    <input type="number" name="closing_balance" value="<?= isset($closing) ? $closing->closing_balance : null ?>" class="form-control" placeholder="Closing Balance" readonly required>
+                                    <label for="avaliable_balance">Expected Cash (Available)</label>
+                                    <input type="number" name="avaliable_balance" value="<?= isset($closing) ? number_format($closing->closing_balance + $closing->cash_in_hand, 2, '.', '') : null ?>" class="form-control" placeholder="Expected Cash" readonly required>
                                 </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="closing_balance">Cash Shortage / (Overage)</label>
+                                    <input type="number" name="closing_balance" value="<?= isset($closing) ? $closing->closing_balance : null ?>" class="form-control" placeholder="Shortage / (Overage)" readonly required>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <small class="text-muted d-block">
+                                    Shortage / (Overage) = Expected Cash &minus; Cash Counted. Positive means the drawer is short; negative (shown with a minus sign) means it is over.
+                                </small>
                             </div>
                         </div>
 
