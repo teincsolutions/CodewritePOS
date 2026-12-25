@@ -150,21 +150,13 @@ $(function () {
                         ${
                           row.payment_status === "due" && row.customer
                             ? `  <a  href="javascript:void(0);" class="me-3" onclick="editRow('#add-payment',{sale_id:${data},invoice_balance:${(
-153:
-                                row.total_amount - row.paid
-154:
-                              ).toFixed(2)},credit:${(
-155:
-                                row.total_amount - row.paid
-156:
-                              ).toFixed(2)}},{text:'${row.invoice} (${
-157:
+                                (row.total_amount - row.paid).toFixed(2)
+                              )},credit:${(
+                                (row.total_amount - row.paid).toFixed(2)
+                              )}},{text:'${row.invoice} (${
                                 row.customer.name
-158:
                               } -  ${row.total_amount})',id:${
-158:
                                 row.id
-159:
                               },name:'sale_id'})"><i class="fa fa-money-bill fa-lg"></i></a>`
                             : ""
                         }

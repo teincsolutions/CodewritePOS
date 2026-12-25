@@ -152,22 +152,15 @@ $(function () {
             ${
               row.payment_status === "due" && row.supplier
                 ? `  <a  href="javascript:void(0);" class="me-3" onclick="editRow('#add-payment',{purchase_id:${data},invoice_balance:${(
-155:
-                    row.total_amount - row.paid
-156:
-                  ).toFixed(2)},debit:${(row.total_amount - row.paid).toFixed(
-157:
+                    (row.total_amount - row.paid).toFixed(2)
+                  )},debit:${(row.total_amount - row.paid).toFixed(
+                    2
                   )}},{text:'${row.invoice} (${row.supplier.name} -  ${
-158:
                     row.total_amount
-159:
                   })',id:${
-160:
                     row.id
-161:
                   },name:'purchase_id'})"><i class="fa fa-money-bill fa-lg"></i></a>`
                 : ""
-161
             }
                         <a target="_blank" href="${baseUrl}purchases/${data}" class="me-3"><i class="fa fa-eye fa-lg"></i></a>
                         ${
@@ -181,7 +174,7 @@ $(function () {
                             ? ` <a href="javascript:void(0)" class="me-3 edit-purchase-items" data-id="${data}" data-invoice="${row.invoice}" title="Edit Items"><i class="fa fa-edit fa-lg text-primary"></i></a>`
                             : ""
                         }
-                        <a $${
+                        <a ${
                           row.order_status === "completed"
                             ? Settings.AllowDeletePurchases === "yes"
                               ? ""
